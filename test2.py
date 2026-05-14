@@ -1,23 +1,28 @@
-from llm_sdk import Small_LLM_Model
 import json
 
-model = Small_LLM_Model()
+with open("data/input/functions_definition.json") as f:
+    data1 = json.load(f)
 
-# load vocab
-vocab_path = model.get_path_to_vocab_file()
-with open(vocab_path) as f:
-    vocab = json.load(f)
 
-# vocab is: {"token_string": id, ...}
-# example entries:
-# {"fn_": 1234, "add": 5678, "{": 90, "}": 91, '"': 92, ...}
+# data = {
+#     f"func_{i}" : e for i, e in enumerate(data1)
+# }
 
-id_to_token = {int(v): k for k, v in vocab.items()}
-token_to_id = {k: int(v) for k, v in vocab.items()}
+# print(data)
+json = ['{','"', ":", ",", "}"]
+keys = ["prompt", "name", "parameters"]
+param_keys = []
 
-# let's see what tokens exist for our function names
-fn_name = "fn_add_numbers"
-print("Tokens that start with 'fn_':")
-for token_str, token_id in token_to_id.items():
-    if token_str.startswith("_rev") or "_rev" in token_str:
-        print(f"  '{token_str}' → {token_id}")
+names = []
+param_values = []
+for element in data1:
+    param_keys += [list(element["parameters"].keys())]
+    for k, v in element.items():
+        if k == "name":
+            names.append(v)
+        if k == "parameters":
+            for _, pv in v.items():
+                param_values += pv.values()
+
+print(f"json: {json}\n keys: {keys}\n names: {names} \n "
+      f"param keys: {param_keys} \n params values: {param_values}")
