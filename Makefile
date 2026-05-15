@@ -1,5 +1,5 @@
 run:
-	uv run python3 test.py
+	uv run python3 -m src
 
 install:
 	pip install uv
