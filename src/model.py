@@ -25,6 +25,8 @@ class Model():
         self.data: list[dict] = data
         self.init_prompt: str = prompt
         self.prompt: str = prompt_builder(self.data, self.init_prompt)
+        self.json_elements = ['{', '"', '}', ':', ',']
+        self.json_keys = ["prompt", "name", "parameters"]
 
     @staticmethod
     def convert_to_id(vocab) -> dict:
@@ -72,8 +74,7 @@ class Model():
         tokens = self._encode(self.prompt)
         targets = self.create_targets(self.data)
         decoder = Decoder()
-        print("tokens ===>", tokens)
-        print("targets ===>", targets)
+
         for _ in range(10):
             logits = self._get_logits(tokens)
             logits_mask = decoder.mask_logits(logits, targets)
