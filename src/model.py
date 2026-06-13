@@ -1,24 +1,27 @@
 from llm_sdk import Small_LLM_Model
-# from pydantic import BaseModel
+from pydantic import BaseModel, model_validator, Field
 from .logits_manager import LogitsManager
 import json
 import time
 
-class Model():
+class Model(BaseModel):
     
-    def __init__(self, data, prompt, model, output):
-        self.model: Small_LLM_Model = model
+    model: Small_LLM_Model
+    data: list[dict]
+    init_prompt: str
+    user_request : str
+    
+    start: bool = Field(default=True)
+    end: bool = Field(default=False)
+    output_path: str
+
+    @model_validator(mode="after")
+    def set_data(self) -> 'Model':
         self.vocab: dict = self.load_vocabulary()
         self.id_to_token: dict = self.convert_to_token(self.vocab)
-        self.data: list[dict] = data
-        self.init_prompt: str = prompt
-        self.user_request : str
-        self.logits_manager = LogitsManager(model)
-        self.start = True
-        self.end = False
-        self.picked_fn_name = ""
-        self.number_ids = self._build_number_ids()
-        self.output_path = output
+        self.number_ids: set[int] = self._build_number_ids()
+        self.picked_fn_name: str = ""
+        self.logits_manager: LogitsManager = LogitsManager(self.model)
 
     @staticmethod
     def convert_to_token(vocab) -> dict:
@@ -43,14 +46,26 @@ class Model():
             "names_list" : names,
         }
         for name in names:
-            names_data[name] = self.model.encode(name)[0].tolist()
+            names_data[name] = self._encode(name)
         return {
             "prompt": prompt,
             "name": names_data,
             "parameters": (param_keys, param_values)
         }
+    
+    def _encode(self, data: list | str) -> list[int]:
+        if isinstance(data, list):
+            res = set()
+            for e in data:
+                for t in self.model.encode(e)[0].tolist():
+                    res.add(t)
+            return res
+        else:
+            res = []
+            res = self.model.encode(data)[0].tolist()
+            return res
 
-    def prompt_builder(self, user_prompt: str) -> str:
+    def prompt_builder(self) -> str:
         function_data = self.data 
         fn_lines = []
         for i, fn in enumerate(function_data):
@@ -73,17 +88,6 @@ class Model():
             f"4. Use actual punctuation symbols.\n\n"
             f"Available functions:\n{fn_desc}\n\n"
         )
-        # return (
-        #     f"Task: find the function ID that matches the request.\n"
-        #     f"Rules:\n"
-        #     "1. Respect the float type.\n"
-        #     f"2. Regular expressions must be perfectly complete. Always close all brackets/parentheses (e.g., '[a-z]+' or '([0-9]+)').\n"
-        #     f"3. Use actual punctuation symbols do not write the word.\n\n"
-        #     f"Available functions:\n{fn_desc}\n\n"
-        #     # f"Request: \"{user_prompt}\"\n\n"
-        #     # f"Think: which function description best matches the request?\n"
-        #     # f"Answer with only the function ID number: "
-        # )
 
     def decoder(self, tokens: list[int] | int) -> list:
         if isinstance(tokens, int):
@@ -109,7 +113,7 @@ class Model():
             end = time.perf_counter()
             print(f"\n\n mask_name_logits time: {end - start:.6f} seconds")
         else:
-            ids_list = self.model.encode(elements)[0].tolist()
+            ids_list = self._encode(elements)
         return ids_list
 
     def get_word(self, tokens, word_type, word, is_name):
@@ -209,14 +213,7 @@ class Model():
             vocab = json.load(f)
         return vocab
 
-    def _encode(self, elements) -> list[int]:
-        if isinstance(elements, str):
-            return self.model.encode(elements)[0].tolist()
-        elif isinstance(elements, list):
-            result = []
-            for e in elements:
-                result.append(self.model.encode(e)[0].tolist())
-            return result
+   
 
     def proess(self) -> str:
         generated = []
@@ -236,5 +233,3 @@ class Model():
         with open(self.output_path, "w") as f:
             for e in output_text:
                 f.write(e)
-                # if e in end_line:
-                #     f.write("\n")

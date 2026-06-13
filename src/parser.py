@@ -17,7 +17,35 @@ class ParameterDefinition(BaseModel):
     
     @model_validator(mode="after")
     def check_types(self) -> 'ParameterDefinition':
-        types = ["number", "float","string", "boolean", "integer"]
+        types = ["number", "float",
+                 "string", "boolean",
+                 "integer", "object",
+                 "array"]
+        if self.type not in types:
+            raise ValueError(
+                f"Invalid type '{self.type}'. "
+                f"Must be one of: {types}"
+            )
+        return self
+
+
+class ReturnsDefinition(BaseModel):
+    """Validate function definition return value"""
+    type: str
+    @model_validator(mode="before")
+    @classmethod
+    def validate_type(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "type" in data.keys()\
+            and isinstance(data["type"], str):
+            data["type"] = data["type"].strip().lower()
+        return data
+    
+    @model_validator(mode="after")
+    def check_types(self) -> 'ParameterDefinition':
+        types = ["number", "float",
+                 "string", "boolean",
+                 "integer", "object",
+                 "array", "none"]
         if self.type not in types:
             raise ValueError(
                 f"Invalid type '{self.type}'. "
@@ -32,7 +60,7 @@ class FunctionDefinition(BaseModel):
     name: str
     description: str
     parameters: dict[str, ParameterDefinition]
-    returns: ParameterDefinition
+    returns: ReturnsDefinition
 
     @model_validator(mode="after")
     def check_data(self) -> 'FunctionDefinition':
@@ -78,7 +106,7 @@ class Parser(BaseModel):
         try:
             with open(self.prompts_path, "r") as f:
                 data = json.load(f)
-            
+
             return [
                 PromptInput.model_validate(fn)
                 for fn in data
