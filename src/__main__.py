@@ -1,42 +1,44 @@
 import json
 from .model import Model
-
-
-
-# def build_prompt(user_request: str, functions: list[FunctionDefinition]) -> str:
-#     """
-#     Inject function descriptions into prompt so the LLM
-#     understands the context before constrained decoding.
-
-#     The prompt ends with: 'Function name: "' so the next
-#     token the model generates is the start of a function name.
-#     This makes constrained decoding straightforward.
-#     """
-#     fn_lines = "\n".join([
-#         f"- {fn.name}: {fn.description}"
-#         for fn in functions
-#     ])
-
-#     return (
-#         f"You are a function calling assistant.\n"
-#         f"Available functions:\n"
-#         f"{fn_lines}\n\n"
-#         f"User request: {user_request}\n"
-#         f"Choose the correct function name: \""
-#     )
-
+import argparse
+from llm_sdk import Small_LLM_Model
+import time
+from .parser import Parser
+import sys
 
 def main():
-    with open("data/input/function_calling_tests.json") as f:
-        function_calling = json.load(f)
+    try:
+        parser = argparse.ArgumentParser(
+            prog="Call me Maybe"
+        )
 
-    with open("data/input/functions_definition.json") as f:
-        function_definition = json.load(f)
+        parser.add_argument("--functions_definition", default="data/input/functions_definition.json")
+        parser.add_argument("--input", default="data/input/function_calling_tests.json")
+        parser.add_argument("--output", default="data/output/function_calls.json")
 
+        args = parser.parse_args()
+        fn_path = args.functions_definition
+        pr_path = args.input
+        output_path = args.output
+        data_validator = Parser(functions_path=fn_path, prompts_path=pr_path)
+        functions = data_validator.load_functions()
+        prompts = data_validator.load_prompts()
+        
+        print(f"Successfully loaded {len(functions)} functions and {len(prompts)} prompts!")        
+    except RuntimeError as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
+    llm = Small_LLM_Model()
     model = Model(
-        function_definition,
-        function_calling[0]["prompt"]
+        functions,
+        prompts,
+        llm,
+        output_path
     )
+    print("-------------------------")
+    start = time.perf_counter()
     model.proess()
+    end = time.perf_counter()
+    print(f"\n\n Execution time: {end - start:.6f} seconds")
 
 main()
