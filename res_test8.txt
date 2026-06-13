@@ -1,0 +1,94 @@
+-------------------------
+
+
+ mask_name_logits time: 2.156161 seconds
+2 | . | 0 | 
+
+ mask_number_logits time: 5.272036 seconds
+3 | . | 0 | 
+
+ mask_number_logits time: 5.298504 seconds
+
+
+ mask_name_logits time: 1.480720 seconds
+265 | . | 0 | 
+
+ mask_number_logits time: 6.298161 seconds
+345 | . | 0 | 
+
+ mask_number_logits time: 6.902577 seconds
+
+
+ mask_name_logits time: 1.722049 seconds
+
+
+ mask_string_logits time: 5.413071 seconds
+
+
+ mask_name_logits time: 2.080933 seconds
+
+
+ mask_string_logits time: 4.506673 seconds
+
+
+ mask_name_logits time: 2.312747 seconds
+
+
+ mask_string_logits time: 4.610144 seconds
+
+
+ mask_name_logits time: 2.456365 seconds
+
+
+ mask_string_logits time: 5.036245 seconds
+
+
+ mask_name_logits time: 2.778545 seconds
+16 | . | 0 | 
+
+ mask_number_logits time: 11.091640 seconds
+
+
+ mask_name_logits time: 2.952529 seconds
+144 | . | 0 | 
+
+ mask_number_logits time: 15.694396 seconds
+
+
+ mask_name_logits time: 3.434505 seconds
+
+
+ mask_string_logits time: 44.918759 seconds
+
+
+ mask_string_logits time: 21.667805 seconds
+
+
+ mask_string_logits time: 10.898733 seconds
+
+
+ mask_name_logits time: 3.625723 seconds
+
+
+ mask_string_logits time: 15.257313 seconds
+
+
+ mask_string_logits time: 15.896204 seconds
+
+
+ mask_string_logits time: 11.797498 seconds
+
+
+ mask_name_logits time: 4.267330 seconds
+
+
+ mask_string_logits time: 44.040159 seconds
+
+
+ mask_string_logits time: 8.773524 seconds
+
+
+ mask_string_logits time: 9.102025 seconds
+
+
+ Execution time: 281.858990 seconds

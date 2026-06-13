@@ -15,6 +15,21 @@
     }
   },
   {
+    "name": "fn_add_string",
+    "description": "Add two string together and return their sum.",
+    "parameters": {
+      "a": {
+        "type": "string"
+      },
+      "b": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
     "name": "fn_greet",
     "description": "Generate a greeting message for a person by name.",
     "parameters": {
