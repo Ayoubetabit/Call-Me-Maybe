@@ -11,6 +11,13 @@ class LogitsManager():
         with open(model.get_path_to_vocab_file()) as f:
             self.vocab = json.load(f)
 
+    def _build_number_ids(self) -> list[int]:
+        result = []
+        valid_chars = '0123456789.-},"'
+        for e in valid_chars:
+            result += self.model.encode(e)[0].tolist()
+        return result
+
     def _encode(self,data):
         if isinstance(data, list):
             res = set()
@@ -26,10 +33,11 @@ class LogitsManager():
     def _get_logits(self, tokens: list[int]):
         return self.model.get_logits_from_input_ids(tokens)
 
-    def mask_number_logits(self, tokens, targets):
+    def mask_number_logits(self, tokens):
         tokens_copy = tokens.copy()
         best_ids = []
-        targets.add(220)
+        targets = self._build_number_ids() + [220]
+
         for i in range(10):
             logits = self._get_logits(tokens_copy)
             masked_logits = [float(-math.inf)] * len(logits)

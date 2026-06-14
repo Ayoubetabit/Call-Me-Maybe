@@ -1,34 +1,33 @@
 from llm_sdk import Small_LLM_Model
-from pydantic import BaseModel, model_validator, Field
+from pydantic import BaseModel, model_validator, PrivateAttr
 from .logits_manager import LogitsManager
+from .parser import PromptInput, FunctionDefinition
 import json
 import time
 
 class Model(BaseModel):
-    
+
+    class Config:
+        arbitrary_types_allowed = True
+
     model: Small_LLM_Model
-    data: list[dict]
-    init_prompt: str
-    user_request : str
-    
-    start: bool = Field(default=True)
-    end: bool = Field(default=False)
+    fn_def: list[FunctionDefinition]
+    prompts: list[PromptInput]
+    start: bool = True
+    end: bool = False
     output_path: str
 
+    _picked_fn_name: str = PrivateAttr(default="")
+    _logits_manager: LogitsManager = PrivateAttr()
+    _user_request: str = PrivateAttr(default="")
+
     @model_validator(mode="after")
-    def set_data(self) -> 'Model':
-        self.vocab: dict = self.load_vocabulary()
-        self.id_to_token: dict = self.convert_to_token(self.vocab)
-        self.number_ids: set[int] = self._build_number_ids()
-        self.picked_fn_name: str = ""
-        self.logits_manager: LogitsManager = LogitsManager(self.model)
+    def set_data(self):
+        self._logits_manager = LogitsManager(self.model)
+        self.fn_def = [d.model_dump() for d in self.fn_def]
+        return self
 
-    @staticmethod
-    def convert_to_token(vocab) -> dict:
-        return {int(v): k for k, v in vocab.items()}
-
-    def create_targets(self, data: dict, prompt):
-        keys = ["prompt", "name", "parameters"]
+    def create_targets(self, data: dict, prompt: str)-> dict:
         param_keys = []
         names = []
         param_values = []
@@ -53,20 +52,20 @@ class Model(BaseModel):
             "parameters": (param_keys, param_values)
         }
     
-    def _encode(self, data: list | str) -> list[int]:
-        if isinstance(data, list):
-            res = set()
-            for e in data:
-                for t in self.model.encode(e)[0].tolist():
-                    res.add(t)
-            return res
-        else:
-            res = []
-            res = self.model.encode(data)[0].tolist()
-            return res
+    def _encode(self, data: str) -> list[int]:
+        res = []
+        res = self.model.encode(data)[0].tolist()
+        return res
+
+    def encode_names(self, data: list) -> set[int]:
+        res = set()
+        for e in data:
+            for t in self.model.encode(e)[0].tolist():
+                res.add(t)
+        return res
 
     def prompt_builder(self) -> str:
-        function_data = self.data 
+        function_data = self.fn_def 
         fn_lines = []
         for i, fn in enumerate(function_data):
             params = ", ".join([
@@ -89,27 +88,10 @@ class Model(BaseModel):
             f"Available functions:\n{fn_desc}\n\n"
         )
 
-    def decoder(self, tokens: list[int] | int) -> list:
-        if isinstance(tokens, int):
-            tokens = [tokens]
-
-        res = []
-        for e in tokens:
-            res.append(self.id_to_token[e])
-        return res
-
-    def _build_number_ids(self) -> set[int]:
-        result = set()
-        valid_chars = '0123456789.-},"'
-        for e in valid_chars:
-            if e in self.vocab.keys():
-                result.add(int(self.vocab[e]))
-        return result
-
     def inject_with_tokens(self, tokens, elements):
         if isinstance(elements[0], dict):
             start = time.perf_counter()
-            ids_list = self.logits_manager.mask_name_logits(tokens, elements[0])
+            ids_list = self._logits_manager.mask_name_logits(tokens, elements[0])
             end = time.perf_counter()
             print(f"\n\n mask_name_logits time: {end - start:.6f} seconds")
         else:
@@ -122,7 +104,7 @@ class Model(BaseModel):
         if is_name:
             name_tokens = self.inject_with_tokens(tokens + tmp_tokens, [word])
             tmp_tokens += name_tokens
-            self.picked_fn_name = "".join(self.decoder(name_tokens))
+            self._picked_fn_name = self.model.decode(name_tokens)
         else:
             word = word.replace('\\', '\\\\')
             word = word.replace('"', '\\"')
@@ -155,7 +137,7 @@ class Model(BaseModel):
         extracted_params = []
         picked_fn = {}
         for fn in data :
-            if fn["name"] == self.picked_fn_name:
+            if fn["name"] == self._picked_fn_name:
                 picked_fn = fn
         
         if not picked_fn:
@@ -167,18 +149,17 @@ class Model(BaseModel):
         params = picked_fn["parameters"]
         generated += self.inject_with_tokens(tokens, '{')
         c = 0
-        self.logits_manager.user_request = self.user_request
+        self._logits_manager.user_request = self._user_request
         for k, v in params.items():
             generated += self.get_word(tokens + generated, "key", k, False)
             if v["type"] == "number":
-                extracted_nbrs = self.logits_manager.mask_number_logits(
-                    tokens + generated,
-                    self.number_ids)
+                extracted_nbrs = self._logits_manager.mask_number_logits(
+                    tokens + generated)
                 extracted_params.append(self.model.decode(extracted_nbrs))
                 generated += extracted_nbrs
             else:
                 generated += self.inject_with_tokens(tokens, '"')
-                extracted_str = self.logits_manager.mask_string_logits(tokens + generated)
+                extracted_str = self._logits_manager.mask_string_logits(tokens + generated)
                 decoded_val = self.model.decode(extracted_str).strip().replace('"', "").replace("'", "")
                 extracted_params.append(decoded_val)
                 generated += extracted_str
@@ -200,7 +181,7 @@ class Model(BaseModel):
             elif i == 1:
                 generated += self.get_word(tokens + generated, "value", list(targets.values())[i], True)
             else:
-                generated += self.get_params(tokens + generated, self.data)
+                generated += self.get_params(tokens + generated, self.fn_def)
         if self.end:
             generated += self.get_brackets(tokens + generated, "end")
         else:
@@ -213,23 +194,24 @@ class Model(BaseModel):
             vocab = json.load(f)
         return vocab
 
-   
-
     def proess(self) -> str:
-        generated = []
-        for i, p in enumerate(self.init_prompt):
-            if i == len(self.init_prompt) - 1:
+        generated: list[int] = []
+        res = ""
+        for i, p in enumerate(self.prompts):
+            if i == len(self.prompts) - 1:
                 self.end = True
-            self.prompt = self.prompt_builder(p.prompt)
-            self.user_request = p.prompt
-            tokens = self._encode(self.prompt)
-            targets = self.create_targets(self.data, p.prompt)
+            builded_prompt = self.prompt_builder()
+            self._user_request = p.prompt
+            tokens = self._encode(builded_prompt)
+            targets = self.create_targets(self.fn_def, p.prompt)
             generated += self.controller(targets, tokens + generated)
             self.start = False
-        self.buid_output(self.model.decode(generated))
+        res = self.model.decode(generated)
+        self.buid_output(res)
+        return res
 
     def buid_output(self, output_text: str):
-        end_line = ['{', '}', ',']
+        # end_line = ['{', '}', ',']
         with open(self.output_path, "w") as f:
             for e in output_text:
                 f.write(e)

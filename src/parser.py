@@ -14,7 +14,7 @@ class ParameterDefinition(BaseModel):
             and isinstance(data["type"], str):
             data["type"] = data["type"].strip().lower()
         return data
-    
+
     @model_validator(mode="after")
     def check_types(self) -> 'ParameterDefinition':
         types = ["number", "float",
@@ -89,7 +89,7 @@ class Parser(BaseModel):
                 data = json.load(f)
             
             return [
-                FunctionDefinition.model_validate(fn).model_dump()
+                FunctionDefinition.model_validate(fn)
                 for fn in data
                 ]
         except FileNotFoundError:

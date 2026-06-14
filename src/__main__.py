@@ -19,21 +19,21 @@ def main():
         args = parser.parse_args()
         fn_path = args.functions_definition
         pr_path = args.input
-        output_path = args.output
+        out_path = args.output
         data_validator = Parser(functions_path=fn_path, prompts_path=pr_path)
         functions = data_validator.load_functions()
-        prompts = data_validator.load_prompts()
+        prompt_list = data_validator.load_prompts()
         
-        print(f"Successfully loaded {len(functions)} functions and {len(prompts)} prompts!")        
+        print(f"Successfully loaded {len(functions)} functions and {len(prompt_list)} prompts!")        
     except RuntimeError as e:
         print(e, file=sys.stderr)
         sys.exit(1)
     llm = Small_LLM_Model()
     model = Model(
-        functions,
-        prompts,
-        llm,
-        output_path
+        fn_def=functions,
+        prompts=prompt_list,
+        model=llm,
+        output_path=out_path
     )
     print("-------------------------")
     start = time.perf_counter()

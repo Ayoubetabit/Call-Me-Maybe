@@ -1,0 +1,39 @@
+Successfully loaded 6 functions and 11 prompts!
+-------------------------
+
+
+ mask_name_logits time: 3.244696 seconds
+2 | . | 0 | 3 | . | 0 | 
+
+ mask_name_logits time: 2.346021 seconds
+265 | . | 0 | 345 | . | 0 | 
+
+ mask_name_logits time: 1.661089 seconds
+
+
+ mask_name_logits time: 1.961061 seconds
+
+
+ mask_name_logits time: 2.286219 seconds
+
+
+ mask_name_logits time: 2.558569 seconds
+
+
+ mask_name_logits time: 2.760454 seconds
+16 | . | 0 | 
+
+ mask_name_logits time: 3.123565 seconds
+144 | . | 0 | 
+
+ mask_name_logits time: 3.327384 seconds
+)
+
+
+ mask_name_logits time: 3.895878 seconds
+
+
+ mask_name_logits time: 4.259674 seconds
+
+
+ Execution time: 296.786311 seconds
