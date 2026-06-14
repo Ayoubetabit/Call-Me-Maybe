@@ -52,7 +52,7 @@ class LogitsManager():
                 break
             if i == 0:
                 try:
-                    full_number = self.tools_repo.follow_number(
+                    full_number = self.tools_repo.number_auto_complete(
                         self.model.decode(best_id),
                         self.user_request)
                 except Exception:

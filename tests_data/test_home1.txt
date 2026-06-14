@@ -1,0 +1,5 @@
+Successfully loaded 6 functions and 11 prompts!
+-------------------------
+
+
+ mask_name_logits time: 2.824146 seconds
