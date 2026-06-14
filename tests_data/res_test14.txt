@@ -1,0 +1,5 @@
+Successfully loaded 6 functions and 2 prompts!
+-------------------------
+2 | . | 0 | 3 | . | 0 | 
+
+ Execution time: 17.472741 seconds

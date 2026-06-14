@@ -10,12 +10,21 @@ class ToolsRepo:
             res += e
         return res
     
-    def string_auto_complete(chunk: str, string: str) ->str:
-        case1 = "'" + chunk
-        case2 = "\"" + chunk
-        idx = string.index(case1)
-        if not idx:
-            idx = string.index(case2)
+    def string_auto_complete(chunk: str, string: str, trigger: bool) ->str:
+        if trigger:
+            idx = string.find(chunk)
+            if idx == -1:
+                return ""
+            if idx < len(string) - 1:
+                idx += 1
+        else:
+            case1 = "'" + chunk
+            case2 = "\"" + chunk
+            idx = string.find(case1)
+            if idx == -1:
+                idx = string.find(case2)
+            if idx == -1:
+                return ""
         str_start = string[idx + 1:]
         res = ""
         for e in str_start:

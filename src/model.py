@@ -90,10 +90,7 @@ class Model(BaseModel):
 
     def inject_with_tokens(self, tokens, elements):
         if isinstance(elements[0], dict):
-            start = time.perf_counter()
             ids_list = self._logits_manager.mask_name_logits(tokens, elements[0])
-            end = time.perf_counter()
-            print(f"\n\n mask_name_logits time: {end - start:.6f} seconds")
         else:
             ids_list = self._encode(elements)
         return ids_list
@@ -139,11 +136,10 @@ class Model(BaseModel):
         for fn in data :
             if fn["name"] == self._picked_fn_name:
                 picked_fn = fn
-        
         if not picked_fn:
             generated += self.inject_with_tokens(tokens, '{')
             generated += self.get_word(tokens + generated, "key", "error", False)
-            generated += self.get_word(tokens + generated, "value", "undifined function", False)
+            generated += self.inject_with_tokens(tokens, "\"Unknown parameters\"")
             generated += self.inject_with_tokens(tokens, '}')
             return generated
         params = picked_fn["parameters"]
@@ -159,7 +155,10 @@ class Model(BaseModel):
                 generated += extracted_nbrs
             else:
                 generated += self.inject_with_tokens(tokens, '"')
-                extracted_str = self._logits_manager.mask_string_logits(tokens + generated)
+                if k == "source_string":
+                    extracted_str = self._logits_manager.mask_source_string_logits(tokens + generated)
+                else:
+                    extracted_str = self._logits_manager.mask_string_logits(tokens + generated)
                 decoded_val = self.model.decode(extracted_str).strip().replace('"', "").replace("'", "")
                 extracted_params.append(decoded_val)
                 generated += extracted_str
