@@ -1,10 +1,21 @@
-run:
-	uv run python3 -m src
+PACKAGE_DIR=src
+
 
 install:
-	pip install uv
-
-sync:
-	UV_CACHE_DIR=$(UV_CACHE_DIR) \
-	UV_PROJECT_ENVIRONMENT=$(UV_PROJECT_ENVIRONMENT) \
 	uv sync
+
+run:
+	uv run python3 -m $(PACKAGE_DIR)
+
+clean:
+	rm -rf __pycache__ */__pycache___
+
+lint:
+	uv run flake8 $(PACKAGE_DIR)
+	uv run mypy --warn-return-any --warn-unused-ignores\
+	       	--ignore-missing-imports --disallow-untyped-defs\
+	       	--check-untyped-defs $(PACKAGE_DIR)
+
+lint-strict:
+	uv run flake8 $(PACKAGE_DIR)
+	uv run mypy $(PACKAGE_DIR) --strict

@@ -1,4 +1,3 @@
-import json
 from .model import Model
 import argparse
 from llm_sdk import Small_LLM_Model
@@ -6,15 +5,19 @@ import time
 from .parser import Parser
 import sys
 
+
 def main():
     try:
         parser = argparse.ArgumentParser(
             prog="Call me Maybe"
         )
 
-        parser.add_argument("--functions_definition", default="data/input/functions_definition.json")
-        parser.add_argument("--input", default="data/input/function_calling_tests.json")
-        parser.add_argument("--output", default="data/output/function_calls.json")
+        parser.add_argument("--functions_definition",
+                            default="data/input/functions_definition.json")
+        parser.add_argument("--input",
+                            default="data/input/function_calling_tests.json")
+        parser.add_argument("--output",
+                            default="data/output/function_calls.json")
 
         args = parser.parse_args()
         fn_path = args.functions_definition
@@ -23,8 +26,9 @@ def main():
         data_validator = Parser(functions_path=fn_path, prompts_path=pr_path)
         functions = data_validator.load_functions()
         prompt_list = data_validator.load_prompts()
-        
-        print(f"Successfully loaded {len(functions)} functions and {len(prompt_list)} prompts!")        
+
+        print(f"Successfully loaded {len(functions)}\
+               functions and {len(prompt_list)} prompts!")
     except RuntimeError as e:
         print(e, file=sys.stderr)
         sys.exit(1)
@@ -40,4 +44,6 @@ def main():
     end = time.perf_counter()
     print(f"\n\n Execution time: {end - start:.6f} seconds")
 
-main()
+
+if __name__ == "__main__":
+    main()
