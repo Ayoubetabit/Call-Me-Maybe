@@ -2,14 +2,17 @@ import json
 import math
 from .tools import ToolsRepo
 from llm_sdk import Small_LLM_Model
+from pydantic import BaseModel, PrivateAttr, Field
 
-class LogitsManager():
-    def __init__(self, model):
-        self.model: Small_LLM_Model = model
-        self.user_request: str
-        self.tools_repo = ToolsRepo
-        with open(model.get_path_to_vocab_file()) as f:
-            self.vocab = json.load(f)
+
+class LogitsManager(BaseModel):
+
+    class Config:
+        arbitrary_types_allowed = True
+
+    model: Small_LLM_Model 
+    user_request: str = Field(default="")
+    _tools_repo: ToolsRepo = PrivateAttr(default=ToolsRepo())
 
     def _build_number_ids(self) -> list[int]:
         result = []
@@ -18,22 +21,22 @@ class LogitsManager():
             result += self.model.encode(e)[0].tolist()
         return result
 
-    def _encode(self,data):
-        if isinstance(data, list):
-            res = set()
-            for e in data:
+    def _encode(self, string: str) -> list[int]:
+        if isinstance(string, list):
+            res = []
+            for e in string:
                 for t in self.model.encode(e)[0].tolist():
-                    res.add(t)
+                    res.append(t)
             return res
         else:
             res = []
-            res = self.model.encode(data)[0].tolist()
+            res = self.model.encode(string)[0].tolist()
             return res
 
     def _get_logits(self, tokens: list[int]):
         return self.model.get_logits_from_input_ids(tokens)
 
-    def mask_number_logits(self, tokens):
+    def mask_number_logits(self, tokens: list[int]):
         tokens_copy = tokens.copy()
         best_ids = []
         targets = self._build_number_ids() + [220]
@@ -52,7 +55,7 @@ class LogitsManager():
                 break
             if i == 0:
                 try:
-                    full_number = self.tools_repo.number_auto_complete(
+                    full_number = self._tools_repo.number_auto_complete(
                         self.model.decode(best_id),
                         self.user_request)
                 except Exception:
@@ -63,14 +66,13 @@ class LogitsManager():
                     self.user_request[
                     self.user_request.index(full_number)\
                     + len(full_number):]
-                print(full_number, end=" | ")
                 continue
-            print(self.model.decode(best_id), end=" | ")
             best_ids.append(best_id)
             tokens_copy.append(best_id)
         return best_ids
     
-    def _stop_loop(self, token_str, best_ids, tokens_copy) -> bool:
+    def _stop_loop(self, token_str: str,
+                   best_ids: list[int], tokens_copy: list[int]) -> bool:
         stop_chars = ["\n", "\t","\"","\r", "}"]
         c = next((char for char in stop_chars if char in token_str), None)
         if c or not token_str:
@@ -83,7 +85,7 @@ class LogitsManager():
             return True
         return False
 
-    def mask_source_string_logits(self, tokens):
+    def mask_source_string_logits(self, tokens: list[int]) -> list[int]:
         tokens_copy = tokens.copy()
         best_ids = []
         stop_trigger = False
@@ -95,7 +97,7 @@ class LogitsManager():
 
             if self._stop_loop(token_str, best_ids, tokens_copy):
                 break 
-            source_str = self.tools_repo.string_auto_complete(
+            source_str = self._tools_repo.string_auto_complete(
                 token_str,
                 self.user_request,
                 stop_trigger
@@ -103,16 +105,13 @@ class LogitsManager():
             if not source_str:
                 stop_trigger = True
                 continue
-            source_str_tokens = self.model.encode(source_str)[0].tolist()
-            print("***************")
-            print(source_str)
+            source_str_tokens = self._encode(source_str)
             best_ids+= source_str_tokens
             tokens_copy += source_str_tokens
             logits = self._get_logits(tokens_copy)
             masked_logits = logits.copy()
             best_id = masked_logits.index(max(masked_logits))
             token_str = self.model.decode(best_id)
-            print(token_str)
             if self._stop_loop(token_str, best_ids, tokens_copy):
                 break
             stop_trigger = True
@@ -121,7 +120,7 @@ class LogitsManager():
             tokens_copy.append(best_id)
         return best_ids
 
-    def mask_string_logits(self, tokens):
+    def mask_string_logits(self, tokens: list[int]) -> list[int]:
         tokens_copy = tokens.copy()
         best_ids = []
         for _ in range(40):

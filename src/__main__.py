@@ -35,7 +35,6 @@ def main():
         model=llm,
         output_path=out_path
     )
-    print("-------------------------")
     start = time.perf_counter()
     model.proess()
     end = time.perf_counter()

@@ -9,7 +9,7 @@ class ToolsRepo:
                 break
             res += e
         return res
-    
+    @staticmethod
     def string_auto_complete(chunk: str, string: str, trigger: bool) ->str:
         if trigger:
             idx = string.find(chunk)
