@@ -1,4 +1,7 @@
-class ToolsRepo:
+from pydantic import BaseModel
+
+
+class ToolsRepo(BaseModel):
     @staticmethod
     def number_auto_complete(nbr: str, string: str) -> str:
         idx = string.index(nbr)
@@ -9,8 +12,9 @@ class ToolsRepo:
                 break
             res += e
         return res
+
     @staticmethod
-    def string_auto_complete(chunk: str, string: str, trigger: bool) ->str:
+    def string_auto_complete(chunk: str, string: str, trigger: bool) -> str:
         if trigger:
             idx = string.find(chunk)
             if idx == -1:
@@ -32,4 +36,3 @@ class ToolsRepo:
                 break
             res += e
         return res
-        

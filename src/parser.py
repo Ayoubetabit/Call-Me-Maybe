@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 from typing import Any
 from pydantic import BaseModel, Field, model_validator, ValidationError
 
@@ -7,11 +6,12 @@ from pydantic import BaseModel, Field, model_validator, ValidationError
 class ParameterDefinition(BaseModel):
     """Validate function definition parameter data"""
     type: str
+
     @model_validator(mode="before")
     @classmethod
     def validate_type(cls, data: Any) -> Any:
         if isinstance(data, dict) and "type" in data.keys()\
-            and isinstance(data["type"], str):
+                                  and isinstance(data["type"], str):
             data["type"] = data["type"].strip().lower()
         return data
 
@@ -32,14 +32,15 @@ class ParameterDefinition(BaseModel):
 class ReturnsDefinition(BaseModel):
     """Validate function definition return value"""
     type: str
+
     @model_validator(mode="before")
     @classmethod
     def validate_type(cls, data: Any) -> Any:
         if isinstance(data, dict) and "type" in data.keys()\
-            and isinstance(data["type"], str):
+                                  and isinstance(data["type"], str):
             data["type"] = data["type"].strip().lower()
         return data
-    
+
     @model_validator(mode="after")
     def check_types(self) -> 'ParameterDefinition':
         types = ["number", "float",
@@ -87,7 +88,7 @@ class Parser(BaseModel):
         try:
             with open(self.functions_path, "r") as f:
                 data = json.load(f)
-            
+
             return [
                 FunctionDefinition.model_validate(fn)
                 for fn in data

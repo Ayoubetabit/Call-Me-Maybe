@@ -1,4 +1,3 @@
-import json
 import math
 from .tools import ToolsRepo
 from llm_sdk import Small_LLM_Model
@@ -10,7 +9,7 @@ class LogitsManager(BaseModel):
     class Config:
         arbitrary_types_allowed = True
 
-    model: Small_LLM_Model 
+    model: Small_LLM_Model
     user_request: str = Field(default="")
     _tools_repo: ToolsRepo = PrivateAttr(default=ToolsRepo())
 
@@ -48,10 +47,10 @@ class LogitsManager(BaseModel):
                 if t < len(logits):
                     masked_logits[t] = logits[t]
             best_id = masked_logits.index(max(masked_logits))
-            if best_id in [1, 11 , 92]:
+            if best_id in [1, 11, 92]:
                 break
             logits_max = logits.index(max(logits))
-            if not logits_max in targets:
+            if logits_max not in targets:
                 break
             if i == 0:
                 try:
@@ -62,18 +61,17 @@ class LogitsManager(BaseModel):
                     continue
                 best_ids += self._encode(full_number)
                 tokens_copy += self._encode(full_number)
-                self.user_request =\
-                    self.user_request[
-                    self.user_request.index(full_number)\
-                    + len(full_number):]
+                start = self.user_request.index(full_number) +\
+                    len(full_number)
+                self.user_request = self.user_request[start:]
                 continue
             best_ids.append(best_id)
             tokens_copy.append(best_id)
         return best_ids
-    
+
     def _stop_loop(self, token_str: str,
                    best_ids: list[int], tokens_copy: list[int]) -> bool:
-        stop_chars = ["\n", "\t","\"","\r", "}"]
+        stop_chars = ["\n", "\t", "\"", "\r", "}"]
         c = next((char for char in stop_chars if char in token_str), None)
         if c or not token_str:
             if c and len(token_str) > 1:
@@ -96,7 +94,7 @@ class LogitsManager(BaseModel):
         for _ in range(40):
 
             if self._stop_loop(token_str, best_ids, tokens_copy):
-                break 
+                break
             source_str = self._tools_repo.string_auto_complete(
                 token_str,
                 self.user_request,
@@ -106,7 +104,7 @@ class LogitsManager(BaseModel):
                 stop_trigger = True
                 continue
             source_str_tokens = self._encode(source_str)
-            best_ids+= source_str_tokens
+            best_ids += source_str_tokens
             tokens_copy += source_str_tokens
             logits = self._get_logits(tokens_copy)
             masked_logits = logits.copy()
@@ -130,15 +128,14 @@ class LogitsManager(BaseModel):
             token_str = self.model.decode(best_id)
 
             if self._stop_loop(token_str, best_ids, tokens_copy):
-                break 
+                break
 
             best_ids.append(best_id)
             tokens_copy.append(best_id)
-            
+
         return best_ids
 
-   
-    def mask_name_logits(self, tokens, targets: dict) -> list[int]:
+    def mask_name_logits(self, tokens: list[int], targets: dict) -> list[int]:
         target_ids = [str(i) for i in range(len(targets["names_list"]))]
         encoded_names = self._encode(targets["names_list"])
         encoded_targets = self._encode(target_ids)
@@ -150,8 +147,8 @@ class LogitsManager(BaseModel):
             for e in encoded_targets:
                 logits_mask[e] = logits[e]
             true_id = logits.index(max(logits))
-            if not true_id in encoded_names:
-                if not true_id in encoded_targets:
+            if true_id not in encoded_names:
+                if true_id not in encoded_targets:
                     break
             best_id = logits_mask.index(max(logits_mask))
             best_ids.append(best_id)

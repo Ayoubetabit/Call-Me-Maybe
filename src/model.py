@@ -2,7 +2,7 @@ from llm_sdk import Small_LLM_Model
 from pydantic import BaseModel, model_validator, PrivateAttr
 from .logits_manager import LogitsManager
 from .parser import PromptInput, FunctionDefinition
-import json
+
 
 class Model(BaseModel):
 
@@ -42,51 +42,50 @@ class Model(BaseModel):
                         param_values += pv.values()
 
         names_data = {
-            "names_list" : names,
+            "names_list": names,
         }
         return {
             "prompt": prompt,
             "name": names_data,
             "parameters": (param_keys, param_values)
         }
-    
+
     def _encode(self, string: str) -> list[int]:
         res = []
         res = self.model.encode(string)[0].tolist()
         return res
 
     def prompt_builder(self) -> str:
-        function_data: dict = self.fn_def 
+        function_data: dict = self.fn_def
         fn_lines: list[str] = []
         for i, fn in enumerate(function_data):
-            params: str = ", ".join([
-                f"{name}: {'float' if info['type'] == 'number' else info['type'][:3]}"
-                for name, info in fn["parameters"].items()
-            ])
+
+            params: str = ", ".join(
+                [
+                    f"{name}: {param_type}"
+                    for name, info in fn["parameters"].items()
+                    for param_type in [
+                        "float"
+                        if info["type"] == "number"
+                        else info["type"][:3]
+                    ]
+                ]
+            )
             fn_lines.append(
                 f"  {i}: {fn['description']} "
                 f"[{fn['name']}({params})]"
             )
         fn_desc: str = "\n".join(fn_lines)
 
-        # return (
-        #     f"Task: find the function ID that matches the request.\n"
-        #     f"Rules:\n"
-        #     f"1. Respect the float type.\n"
-        #     f"2. Regular expressions must be perfectly complete .\n"
-        #     f"3. Close all brackets/parentheses"
-        #     f"4. Use actual punctuation symbols.\n\n"
-        #     f"Available functions:\n{fn_desc}\n\n"
-        # )
         return (
-            
-            f"Task: find the function ID that matches the request.\n"
-            f"Rules:\n"
-            f"1. Respect the float type.\n"
-            f"2. Regular expressions must be perfectly complete.\n"
-            f"3. Close all brackets/parentheses.\n" 
-            f"4. When a parameter represents a replacement character or symbol,\
-             output the literal symbol itself, not its verbal description.\n\n"
+            "Task: find the function ID that matches the request.\n"
+            "Rules:\n"
+            "1. Respect the float type.\n"
+            "2. Regular expressions must be perfectly complete.\n"
+            "3. Close all brackets/parentheses.\n"
+            "4. When a parameter represents a replacement "
+            "character or symbol, output the literal symbol itself"
+            ", not its verbal description.\n\n"
             f"Available functions:\n{fn_desc}\n\n"
         )
 
@@ -122,18 +121,18 @@ class Model(BaseModel):
             tmp_tokens = self._encode('},{')
 
         return tmp_tokens
-  
+
     def get_params(self, tokens, data) -> list[int]:
         generated: list[int] = []
         picked_fn: dict = {}
-        for fn in data :
+        for fn in data:
             if fn["name"] == self._picked_fn_name:
                 picked_fn = fn
         if not picked_fn:
             generated += self._encode('{')
-            generated += self.get_word(tokens + generated,\
-                                        "key", "error", False)
-            generated += self._encode( "\"Unknown parameters\"}")
+            generated += self.get_word(tokens + generated,
+                                       "key", "error", False)
+            generated += self._encode("\"Unknown parameters\"}")
             return generated
         params: dict = picked_fn["parameters"]
         generated += self._encode('{')
@@ -159,28 +158,31 @@ class Model(BaseModel):
         generated += self._encode('}')
         return generated
 
-    def controller(self, targets: dict[str,\
-                    str | list[str] | tuple[list[str]]], tokens) -> list[int]:
+    def controller(self, targets: dict[str,
+                   str | list[str] | tuple[list[str]]],
+                   tokens) -> list[int]:
         generated: list[int] = []
         if self._start:
             generated += self.get_brackets("start")
         if not self._first_eight:
-            tokens_copy = tokens 
+            tokens_copy = tokens
             tokens_copy += self.get_brackets("start")
         else:
             tokens_copy = tokens
 
         for i in range(3):
             generated += self.get_word(tokens_copy + generated,
-                                        "key", list(targets.keys())[i], False)
+                                       "key", list(targets.keys())[i], False)
             if i == 0:
                 generated += self.get_word(tokens_copy + generated,
-                                        "value", list(targets.values())[i], False)
+                                           "value", list(targets.values())[i],
+                                           False)
             elif i == 1:
                 generated += self.get_word(tokens_copy + generated, "value",
                                            list(targets.values())[i], True)
             else:
-                generated += self.get_params(tokens_copy + generated, self.fn_def)
+                generated += self.get_params(tokens_copy + generated,
+                                             self.fn_def)
         if self._end:
             generated += self.get_brackets("end")
         else:
