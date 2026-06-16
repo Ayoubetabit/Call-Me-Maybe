@@ -18,6 +18,7 @@ class Model(BaseModel):
     _logits_manager: LogitsManager = PrivateAttr()
     _user_request: str = PrivateAttr(default="")
     _start: bool = PrivateAttr(default=True)
+    _first_eight: bool = PrivateAttr(default=True)
     _end: bool = PrivateAttr(default=False)
 
     @model_validator(mode="after")
@@ -68,13 +69,24 @@ class Model(BaseModel):
             )
         fn_desc: str = "\n".join(fn_lines)
 
+        # return (
+        #     f"Task: find the function ID that matches the request.\n"
+        #     f"Rules:\n"
+        #     f"1. Respect the float type.\n"
+        #     f"2. Regular expressions must be perfectly complete .\n"
+        #     f"3. Close all brackets/parentheses"
+        #     f"4. Use actual punctuation symbols.\n\n"
+        #     f"Available functions:\n{fn_desc}\n\n"
+        # )
         return (
+            
             f"Task: find the function ID that matches the request.\n"
             f"Rules:\n"
             f"1. Respect the float type.\n"
-            f"2. Regular expressions must be perfectly complete .\n"
-            f"3. Close all brackets/parentheses"
-            f"4. Use actual punctuation symbols.\n\n"
+            f"2. Regular expressions must be perfectly complete.\n"
+            f"3. Close all brackets/parentheses.\n" 
+            f"4. When a parameter represents a replacement character or symbol,\
+             output the literal symbol itself, not its verbal description.\n\n"
             f"Available functions:\n{fn_desc}\n\n"
         )
 
@@ -152,21 +164,28 @@ class Model(BaseModel):
         generated: list[int] = []
         if self._start:
             generated += self.get_brackets("start")
+        if not self._first_eight:
+            tokens_copy = tokens 
+            tokens_copy += self.get_brackets("start")
+        else:
+            tokens_copy = tokens
+
         for i in range(3):
-            generated += self.get_word(tokens + generated,
+            generated += self.get_word(tokens_copy + generated,
                                         "key", list(targets.keys())[i], False)
             if i == 0:
-                generated += self.get_word(tokens + generated,
+                generated += self.get_word(tokens_copy + generated,
                                         "value", list(targets.values())[i], False)
             elif i == 1:
-                generated += self.get_word(tokens + generated, "value",
+                generated += self.get_word(tokens_copy + generated, "value",
                                            list(targets.values())[i], True)
             else:
-                generated += self.get_params(tokens + generated, self.fn_def)
+                generated += self.get_params(tokens_copy + generated, self.fn_def)
         if self._end:
             generated += self.get_brackets("end")
         else:
             generated += self.get_brackets("sep")
+
         return generated
 
     def proess(self) -> str:
@@ -179,7 +198,12 @@ class Model(BaseModel):
             self._user_request = p.prompt
             tokens = self._encode(builded_prompt)
             targets = self.create_targets(self.fn_def, p.prompt)
-            generated += self.controller(targets, tokens + generated)
+            if i > 7:
+                self._first_eight = False
+                x = self.controller(targets, tokens)
+            else:
+                x = self.controller(targets, tokens + generated)
+            generated += x
             self._start = False
         res = self.model.decode(generated)
         self.buid_output(res)
