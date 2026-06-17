@@ -6,7 +6,7 @@ from .parser import Parser
 import sys
 
 
-def main():
+def main() -> None:
     try:
         parser = argparse.ArgumentParser(
             prog="Call me Maybe"
@@ -40,10 +40,18 @@ def main():
         output_path=out_path
     )
     start = time.perf_counter()
-    model.proess()
+    try:
+        model.proess()
+    except Exception as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
     end = time.perf_counter()
     print(f"\n\n Execution time: {end - start:.6f} seconds")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
