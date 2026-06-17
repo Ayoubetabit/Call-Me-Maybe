@@ -16,7 +16,7 @@ class LogitsManager(BaseModel):
 
     def _build_number_ids(self) -> list[int]:
         result: list[int] = []
-        valid_chars: str = '0123456789.-},"'
+        valid_chars: str = '0123456789.-'
         for e in valid_chars:
             result += self.model.encode(e)[0].tolist()
         return result
@@ -65,6 +65,9 @@ class LogitsManager(BaseModel):
                 continue
             best_ids.append(best_id)
             tokens_copy.append(best_id)
+        if not best_ids:
+            return self._encode("\"Unknown parameters\"")
+
         return best_ids
 
     def _stop_loop(self, token_str: str,

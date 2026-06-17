@@ -18,4 +18,4 @@ lint:
 
 lint-strict:
 	uv run flake8 $(PACKAGE_DIR)
-	uv run mypy $(PACKAGE_DIR) --strict
+	uv run mypy -p $(PACKAGE_DIR) --strict

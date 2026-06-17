@@ -64,26 +64,25 @@ class Model(BaseModel):
         for i, fn in enumerate(function_data):
 
             params: str = ", ".join(
-                [
-                    f"{name}: {param_type}"
-                    for name, info in fn["parameters"].items()
-                    for param_type in [
-                        "float"
-                        if info["type"] == "number"
-                        else info["type"][:3]
+                    [
+                        f"{name}: {param_type}"
+                        for name, info in fn["parameters"].items()
+                        for param_type in [
+                            "float"
+                            if info["type"] == "number"
+                            else info["type"]
+                        ]
                     ]
-                ]
-            )
+                )
             fn_lines.append(
                 f"  {i}: {fn['description']} "
                 f"[{fn['name']}({params})]"
             )
         fn_desc: str = "\n".join(fn_lines)
-
         return (
             "Task: find the function ID that matches the request.\n"
             "Rules:\n"
-            "1. Respect the float type.\n"
+            "1. Respect float type.\n"
             "2. Regular expressions must be perfectly complete.\n"
             "3. Close all brackets/parentheses.\n"
             "4. When a parameter represents a replacement "
@@ -144,7 +143,7 @@ class Model(BaseModel):
         self._logits_manager.user_request = self._user_request
         for k, v in params.items():
             generated += self.get_word(tokens + generated, "key", k, False)
-            if v["type"] == "number":
+            if v["type"] in ["number", "integer"]:
                 generated += self._logits_manager.mask_number_logits(
                     tokens + generated)
             else:
