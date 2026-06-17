@@ -1,7 +1,8 @@
 from llm_sdk import Small_LLM_Model
 from pydantic import BaseModel, model_validator, PrivateAttr
 from .logits_manager import LogitsManager
-from .parser import PromptInput, FunctionDefinition
+from .parser import PromptInput
+from typing import Any
 
 
 class Model(BaseModel):
@@ -10,7 +11,7 @@ class Model(BaseModel):
         arbitrary_types_allowed = True
 
     model: Small_LLM_Model
-    fn_def: list[FunctionDefinition]
+    fn_def: list[dict[str, Any]]
     prompts: list[PromptInput]
     output_path: str
 
@@ -24,13 +25,15 @@ class Model(BaseModel):
     @model_validator(mode="after")
     def set_data(self) -> 'Model':
         self._logits_manager = LogitsManager(model=self.model)
-        self.fn_def = [d.model_dump() for d in self.fn_def]
         return self
 
-    def create_targets(self, data: dict, prompt: str) -> dict:
-        param_keys = []
-        names = []
-        param_values = []
+    @staticmethod
+    def create_targets(
+                    data: list[dict[str, Any]], prompt: str
+                       ) -> dict[str, Any]:
+        param_keys: list[str] = []
+        names: list[str] = []
+        param_values: list[str] = []
 
         for element in data:
             param_keys += list(element["parameters"].keys())
@@ -41,7 +44,7 @@ class Model(BaseModel):
                     for _, pv in v.items():
                         param_values += pv.values()
 
-        names_data = {
+        names_data: dict[str, list[str]] = {
             "names_list": names,
         }
         return {
@@ -51,12 +54,12 @@ class Model(BaseModel):
         }
 
     def _encode(self, string: str) -> list[int]:
-        res = []
+        res: list[int] = []
         res = self.model.encode(string)[0].tolist()
         return res
 
     def prompt_builder(self) -> str:
-        function_data: dict = self.fn_def
+        function_data: list[dict[str, Any]] = self.fn_def
         fn_lines: list[str] = []
         for i, fn in enumerate(function_data):
 
@@ -90,7 +93,7 @@ class Model(BaseModel):
         )
 
     def get_word(self, tokens: list[int], word_type: str,
-                 word: dict | str, is_name) -> list[int]:
+                 word: list[dict[str, Any]] | str, is_name: bool) -> list[int]:
         tmp_tokens: list[int] = []
         tmp_tokens += self._encode("\"")
         if is_name:
@@ -122,9 +125,10 @@ class Model(BaseModel):
 
         return tmp_tokens
 
-    def get_params(self, tokens, data) -> list[int]:
+    def get_params(self, tokens: list[int],
+                   data: list[dict[str, Any]]) -> list[int]:
         generated: list[int] = []
-        picked_fn: dict = {}
+        picked_fn: dict[str, Any] = {}
         for fn in data:
             if fn["name"] == self._picked_fn_name:
                 picked_fn = fn
@@ -134,9 +138,9 @@ class Model(BaseModel):
                                        "key", "error", False)
             generated += self._encode("\"Unknown parameters\"}")
             return generated
-        params: dict = picked_fn["parameters"]
+        params: dict[str, Any] = picked_fn["parameters"]
         generated += self._encode('{')
-        c = 0
+        c: int = 0
         self._logits_manager.user_request = self._user_request
         for k, v in params.items():
             generated += self.get_word(tokens + generated, "key", k, False)
@@ -160,8 +164,9 @@ class Model(BaseModel):
 
     def controller(self, targets: dict[str,
                    str | list[str] | tuple[list[str]]],
-                   tokens) -> list[int]:
+                   tokens: list[int]) -> list[int]:
         generated: list[int] = []
+        tokens_copy: list[int]
         if self._start:
             generated += self.get_brackets("start")
         if not self._first_eight:
@@ -196,16 +201,18 @@ class Model(BaseModel):
         for i, p in enumerate(self.prompts):
             if i == len(self.prompts) - 1:
                 self._end = True
-            builded_prompt = self.prompt_builder()
+            builded_prompt: str = self.prompt_builder()
             self._user_request = p.prompt
-            tokens = self._encode(builded_prompt)
-            targets = self.create_targets(self.fn_def, p.prompt)
+            tokens: list[int] = self._encode(builded_prompt)
+            targets: dict[str, Any] = self.create_targets(
+                                        self.fn_def, p.prompt)
+            single_output: list[int] = []
             if i > 7:
                 self._first_eight = False
-                x = self.controller(targets, tokens)
+                single_output = self.controller(targets, tokens)
             else:
-                x = self.controller(targets, tokens + generated)
-            generated += x
+                single_output = self.controller(targets, tokens + generated)
+            generated += single_output
             self._start = False
         res = self.model.decode(generated)
         self.buid_output(res)

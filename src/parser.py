@@ -42,11 +42,11 @@ class ReturnsDefinition(BaseModel):
         return data
 
     @model_validator(mode="after")
-    def check_types(self) -> 'ParameterDefinition':
-        types = ["number", "float",
-                 "string", "boolean",
-                 "integer", "object",
-                 "array", "none"]
+    def check_types(self) -> 'ReturnsDefinition':
+        types: list[str] = ["number", "float",
+                            "string", "boolean",
+                            "integer", "object",
+                            "array", "none"]
         if self.type not in types:
             raise ValueError(
                 f"Invalid type '{self.type}'. "
@@ -84,13 +84,13 @@ class Parser(BaseModel):
     prompts_path: str
     functions_path: str
 
-    def load_functions(self) -> list[FunctionDefinition]:
+    def load_functions(self) -> list[dict[str, Any]]:
         try:
             with open(self.functions_path, "r") as f:
                 data = json.load(f)
 
             return [
-                FunctionDefinition.model_validate(fn)
+                FunctionDefinition.model_validate(fn).model_dump()
                 for fn in data
                 ]
         except FileNotFoundError:
