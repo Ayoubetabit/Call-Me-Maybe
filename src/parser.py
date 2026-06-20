@@ -68,6 +68,11 @@ class FunctionDefinition(BaseModel):
         if not self.name.startswith("fn_"):
             raise ValueError("The function name "
                              f"'{self.name}' must start with 'fn_'")
+        if not self.name.replace("_", "").isalnum():
+            raise ValueError(
+                f"Invalid function name '{self.name}'. "
+                "Only letters, numbers, and underscores are allowed."
+            )
         return self
 
 
@@ -101,7 +106,7 @@ class Parser(BaseModel):
                                f" {self.functions_path}")
         except ValidationError as e:
             raise RuntimeError("Validation Error in function"
-                               f" definitions:\n{e}")
+                               f" definitions:\n{e.errors()[0]['msg']}")
 
     def load_prompts(self) -> list[PromptInput]:
         try:
@@ -119,4 +124,5 @@ class Parser(BaseModel):
             raise RuntimeError("Error: Invalid JSON format in "
                                f"{self.prompts_path}")
         except ValidationError as e:
-            raise RuntimeError(f"Validation Error in prompts:\n{e}")
+            raise RuntimeError("Validation Error in prompts:"
+                               f"\n{e.errors()[0]['msg']}")

@@ -92,10 +92,10 @@ class Model(BaseModel):
         )
 
     def get_word(self, tokens: list[int], word_type: str,
-                 word: list[dict[str, Any]] | str, is_name: bool) -> list[int]:
+                 word: dict[str, Any] | str, is_name: bool) -> list[int]:
         tmp_tokens: list[int] = []
         tmp_tokens += self._encode("\"")
-        if is_name:
+        if is_name and isinstance(word, dict):
             name_tokens: list[int] = self._logits_manager.mask_name_logits(
                 tokens + tmp_tokens,
                 word
@@ -161,8 +161,7 @@ class Model(BaseModel):
         generated += self._encode('}')
         return generated
 
-    def controller(self, targets: dict[str,
-                   str | list[str] | tuple[list[str]]],
+    def controller(self, targets: dict[str, Any],
                    tokens: list[int]) -> list[int]:
         generated: list[int] = []
         tokens_copy: list[int]
