@@ -119,6 +119,14 @@ class LogitsManager(BaseModel):
 
             best_ids.append(best_id)
             tokens_copy.append(best_id)
+
+        entire_string: str = self.model.decode(best_ids)
+
+        entire_string = entire_string.replace('\\', '\\\\')
+        entire_string = entire_string.replace('"', '\\"')
+        entire_string = entire_string.replace('\n', '\\n')
+        best_ids = self._encode(entire_string)
+        return best_ids
         return best_ids
 
     def mask_string_logits(self, tokens: list[int]) -> list[int]:
@@ -136,6 +144,11 @@ class LogitsManager(BaseModel):
             best_ids.append(best_id)
             tokens_copy.append(best_id)
 
+        entire_string: str = self.model.decode(best_ids)
+        entire_string = entire_string.replace('\\', '\\\\')
+        entire_string = entire_string.replace('"', '\\"')
+        entire_string = entire_string.replace('\n', '\\n')
+        best_ids = self._encode(entire_string)
         return best_ids
 
     def mask_name_logits(self, tokens: list[int],

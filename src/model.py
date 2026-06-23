@@ -105,6 +105,7 @@ class Model(BaseModel):
         elif isinstance(word, str):
             word = word.replace('\\', '\\\\')
             word = word.replace('"', '\\"')
+            word = word.replace('\n', '\\n')
             tmp_tokens += self._encode(word)
         tmp_tokens += self._encode("\"")
         if word_type == "key":
